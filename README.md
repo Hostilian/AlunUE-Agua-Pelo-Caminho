@@ -16,7 +16,15 @@ npm run check
 
 Abrir `http://localhost:8766`. Não abrir por `file://`: os módulos JavaScript precisam de HTTP. O alojamento HTTPS permite as funcionalidades de PWA e localização quando suportadas pelo navegador.
 
-## Funções disponíveis
+## Páginas
+
+- `dist/index.html`: mapa atual com 54 pontos do OpenStreetMap, percurso a pé e lista de visitas. Funciona num só ficheiro, também sem internet depois da primeira abertura.
+- `dist/teste.html`: cenário simulado para os testes com utilizadores da Fase 3. Não tem ligação a partir do mapa.
+- `dist/fase1.html`: aplicação da Fase 1, descrita nas secções seguintes.
+
+Nenhum ponto está confirmado sem uma visita ao local. Uma loja só aparece no mapa público depois de aceitar.
+
+## Funções da versão da Fase 1
 
 - Pesquisa e filtros de água, supermercados, locais culturais e propostas de lojas.
 - Demonstração identificada; os exemplos não são pontos reais de abastecimento.

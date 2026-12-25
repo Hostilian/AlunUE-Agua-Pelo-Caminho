@@ -4,9 +4,9 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 
 const source=fs.readFileSync(new URL('../dist/sw.js',import.meta.url),'utf8');
-function worker({match=async()=>undefined}={}){
+function worker({match=async()=>undefined,fetch=async()=>{throw Error('offline');},setTimeout=globalThis.setTimeout}={}){
   const handlers={};
-  const scope={URL,Response,fetch:async()=>{throw Error('offline');},caches:{match},self:{location:{origin:'https://example.test',href:'https://example.test/alunue/sw.js'},addEventListener:(name,fn)=>{handlers[name]=fn;}}};
+  const scope={URL,Response,Promise,setTimeout,fetch,caches:{match},self:{location:{origin:'https://example.test',href:'https://example.test/alunue/sw.js'},addEventListener:(name,fn)=>{handlers[name]=fn;}}};
   vm.runInNewContext(source,scope);
   return handlers;
 }
@@ -26,4 +26,10 @@ test('first-use offline failure explains recovery and returns a failure status',
   let response;
   worker().fetch({request:{url:'https://example.test/alunue/index.html',method:'GET'},respondWith:p=>{response=p;}});
   const result=await response;assert.equal(result.status,503);assert.match(await result.text(),/Liga-te à internet/);
+});
+test('a stalled connection falls back to the saved page',async()=>{
+  let response;
+  const handlers=worker({match:async()=>new Response('saved application'),fetch:()=>new Promise(()=>{}),setTimeout:fn=>fn()});
+  handlers.fetch({request:{url:'https://example.test/alunue/index.html',method:'GET'},respondWith:p=>{response=p;}});
+  assert.equal(await(await response).text(),'saved application');
 });

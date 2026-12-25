@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "background_color": "#f7f5eb",
-  "theme_color": "#17493e",
-  "description": "Água e boas paragens pelo caminho em Évora.",
+  "theme_color": "#0b5563",
+  "description": "Mapa de pontos de água em Évora, com percurso a pé.",
   "icons": [
     {
       "src": "icon-192.png",

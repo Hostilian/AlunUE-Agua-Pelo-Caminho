@@ -17,6 +17,9 @@ await cp(source, stage, {
   recursive: true,
   filter: file => !/\.(?:apk|aab|pdf|md)$/i.test(file)
 });
+// The Android shell still uses the Phase 1 application as its start page.
+await cp(path.join(stage, 'fase1.html'), path.join(stage, 'index.html'));
+await rm(path.join(stage, 'teste.html'), {force: true});
 // Android WebView does not display PDF/Markdown downloads. Keep these links on
 // the published HTTPS origin; the independent website/report stay unchanged.
 async function htmlFiles(directory) {
