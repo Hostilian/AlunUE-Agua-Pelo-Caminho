@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Água pelo Caminho</title>
 <meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{color-scheme:light;--cal:#fff;--fundo:#f7f5ee;--tinta:#10292e;--tinta2:#4a6064;--agua:#0b5563;--agua2:#dcecee;--ocre:#f0b323;--ocre2:#fff3d1;--barro:#a63d1c;--barro2:#fbe6dd;--linha:#cfd6d2;--ok:#1d6b3a;--ok2:#dff1e3;
 font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--tinta);background:var(--fundo)}
@@ -35,7 +35,7 @@ nav{position:fixed;inset:auto 0 0;z-index:20;background:var(--cal);border-top:1p
 nav button{flex:1;flex-direction:column;gap:2px;border:0;border-radius:0;background:none;font-size:.82rem;padding:.45rem .1rem;min-height:60px;color:var(--tinta2)}
 nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav [aria-current]{color:var(--agua);box-shadow:inset 0 4px var(--ocre)}
-#feedback:not(:empty){position:fixed;z-index:30;left:16px;right:16px;bottom:74px;margin:auto;max-width:520px;background:var(--tinta);color:#fff;padding:.75rem 1rem;border-radius:8px;box-shadow:0 6px 20px #0004}
+#feedback:not(:empty){pointer-events:none;position:fixed;z-index:30;left:16px;right:16px;bottom:74px;margin:auto;max-width:520px;background:var(--tinta);color:#fff;padding:.75rem 1rem;border-radius:8px;box-shadow:0 6px 20px #0004}
 /* início */
 .capa{background:var(--agua);color:#fff;margin:-20px calc(50% - 50vw) 0;overflow:hidden}
 .capa>div{max-width:1200px;margin:auto;padding:32px 16px 20px;display:grid;gap:1rem;justify-items:start}
@@ -98,6 +98,14 @@ nav{position:static;background:none;border:0;margin-left:auto}nav button{flex:no
 .dois{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
 .dois>.fixo{position:sticky;top:16px}.mapa{height:min(74vh,680px)}}
 @media(prefers-reduced-motion:no-preference){.agua-corre{animation:corre 3s linear infinite}@keyframes corre{to{stroke-dashoffset:-36}}}
+@media(max-width:859px){
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  html{scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  nav{padding-bottom:env(safe-area-inset-bottom)}
+  input,select,textarea{font-size:max(16px,1rem)}
+  .lin button,.lin .bt{min-height:48px}
+  #route .lin button,#suggestion-form button,#painel .lin button{flex:1 1 100%;width:100%}
+}
 </style>
 </head>
 <body>
@@ -331,7 +339,7 @@ const VOLTAS=[{"n": "Centro, à volta da Praça do Giraldo", "i": "Praça do Gir
 <script>
 'use strict';
 {
-const VERSAO='phase3-2026-12-25-pilot4', PAGINA_TESTE=document.documentElement.dataset.pagina==='teste';
+const VERSAO='phase3-2026-12-29-mobile6', PAGINA_TESTE=document.documentElement.dataset.pagina==='teste';
 const get=id=>document.getElementById(id), all=(s,r=document)=>[...r.querySelectorAll(s)];
 const el=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props)){if(k==='data')Object.assign(e.dataset,v);else if(k.includes('-'))e.setAttribute(k,v);else e[k]=v}e.append(...kids);return e};
 const LA0=38.55,LO0=-7.94,MX=Math.cos(38.572*Math.PI/180)*1.1132,MY=1.1099;
@@ -379,8 +387,14 @@ function estado(p){
 
 /* ---------- registo de eventos das tarefas ---------- */
 let view='inicio',active=null,cachedRoute=null;const records=[];let porExportar=false;
+
 const log=(action,target)=>{if(active)active.events.push({action,target,view,t_ms:Math.round(performance.now()-active.start)})};
-const diz=t=>{get('feedback').textContent=t};
+let feedbackTimer;
+const diz=t=>{
+  clearTimeout(feedbackTimer);
+  get('feedback').textContent=t;
+  feedbackTimer=setTimeout(()=>{get('feedback').textContent=''},5000);
+};
 
 /* ---------- mapa ---------- */
 const dec=s=>{const o=[];let x=0,y=0,i=0;const n=()=>{let r=0,h=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<h;h+=5}while(b>=32);return r&1?-((r+1)>>1):r>>1};while(i<s.length){x+=n();y+=n();o.push([x,y])}return o};
@@ -584,22 +598,34 @@ get('volta').addEventListener('click',()=>{const falta=pontos().filter(p=>!visit
   if(eu)iniXY={t:'A minha localização',p:eu},get('route-start').value='A minha localização';else if(!inicio())get('route-start').value='Praça do Giraldo';stops.splice(0,stops.length,...ordem(i,ids));renderRoute();mostra('percurso');scrollTo(0,0);diz(`Volta pronta com ${ids.length===1?'1 ponto':ids.length+' pontos'}. Registe cada visita aqui.`)});
 function textoRota(){const s=get('route-start').value.trim()||'Por definir';if(teste)return['Água pelo Caminho – percurso simulado','Início: '+s,...stops.map((id,i)=>(i+1)+'. '+ponto(id).n),'Os pontos são dados de demonstração.'].join('\n')+'\n';
   return['Água pelo Caminho – percurso a pé','Início: '+s,...stops.map((id,i)=>{const p=ponto(id);return`${i+1}. ${p.n} (${estado(p).t}) ${p.la},${p.lo}`}),...(pernas.length?['Total: '+get('total').textContent]:[]),'Um ponto no mapa não garante água potável. Dados © OpenStreetMap contributors.'].join('\n')+'\n'}
-get('route-export').addEventListener('click',()=>{log('exportar','texto');downloadFile('percurso-agua.txt',textoRota(),'text/plain;charset=utf-8');diz('Sequência exportada em texto.')});
+get('route-export').addEventListener('click',()=>{log('exportar','texto');downloadFile('percurso-agua.txt',textoRota(),'text/plain;charset=utf-8');diz('Procure percurso-agua.txt nas transferências do navegador.')});
 get('copiar-rota').addEventListener('click',()=>copiaTexto(textoRota()));
 get('restore-route').addEventListener('click',()=>{if(!cachedRoute)return;log('recuperar','plano_local');stops.splice(0,stops.length,...cachedRoute);renderRoute();enquadra(linhaRota,.8);diz('Plano recuperado da cópia local.')});
 get('suggestion-form').addEventListener('submit',e=>{e.preventDefault();const v=get('suggestion').value.trim();if(!v)return;log('guardar','sugestao_local');
-  if(!active&&!gravar('agua-demo-sugestao',v)){diz('O navegador bloqueou a gravação local. Copie a sugestão antes de fechar.');return}get('suggestion').value='';diz(active?'Sugestão de teste registada nesta sessão.':'Sugestão guardada apenas neste dispositivo.')});
+  if(active)active.sugestao=v;
+  if(!active&&!gravar('agua-demo-sugestao',v)){diz('O navegador bloqueou a gravação local. Copie a sugestão antes de fechar.');return}get('suggestion').value='';diz(active?'Sugestão de teste guardada só neste dispositivo durante a tarefa.':'Sugestão guardada apenas neste dispositivo.')});
 
 /* ---------- painel do facilitador ---------- */
 get('start').addEventListener('click',()=>{const id=get('participant').value.trim();if(!/^[A-Za-z0-9_-]{1,24}$/.test(id)){get('session').textContent='Introduza um código anónimo válido.';get('participant').focus();return}
-  const task=get('task').value;modo(true);stops.length=0;filtro='all';abertos.clear();sel=null;if(task==='T2')stops.push('praca','jardim');cachedRoute=task==='T3'?['jardim','praca']:null;get('offline-notice').hidden=!cachedRoute;get('cached-at').textContent=new Date().toLocaleTimeString('pt-PT');
+  const task=get('task').value;
+  if(records.some(r=>r.task===task)){
+    get('session').textContent='Tarefa já registada. Exporte os registos antes de mudar de participante.';
+    return;
+  }
+  for(const field of ['participant','stage','task','download'])get(field).disabled=true;
+  modo(true);stops.length=0;filtro='all';abertos.clear();sel=null;if(task==='T2')stops.push('praca','jardim');cachedRoute=task==='T3'?['jardim','praca']:null;get('offline-notice').hidden=!cachedRoute;get('cached-at').textContent=new Date().toLocaleTimeString('pt-PT');
   get('route-start').value=task==='T2'||task==='T3'?'Colégio do Espírito Santo':'';get('suggestion').value='';tudo();mostra({T1:'pontos',T2:'percurso',T3:'percurso',T4:'inicio'}[task]);
   get('outcome').value='';get('start').disabled=true;get('finish').disabled=false;get('session').textContent=task+' iniciou.';get('painel').open=false;scrollTo(0,0);document.querySelector('nav [aria-current]').focus({preventScroll:true});
   active={id,stage:get('stage').value,task,start:performance.now(),events:[]}});
 get('finish').addEventListener('click',()=>{const outcome=get('outcome').value;if(!active||!outcome){get('session').textContent='Selecione um resultado antes de terminar.';get('outcome').focus();return}
   const{id,stage,task,start,events}=active;records.push({version:VERSAO,id,stage,task,outcome,clicks:events.length,duration_to_last_action_ms:events.at(-1)?.t_ms??null,facilitator_finish_ms:Math.round(performance.now()-start),events});
-  active=null;porExportar=true;get('start').disabled=false;get('finish').disabled=true;get('download').disabled=false;get('session').textContent=records.length+' tentativa(s) registada(s).'});
-get('download').addEventListener('click',()=>{downloadFile('alunue-avaliacao.json',JSON.stringify(records,null,2),'application/json');porExportar=false});
+  active=null;
+  porExportar=true;
+  const next=Array.from(get('task').options).find(o=>!records.some(r=>r.task===o.value));
+  if(next)get('task').value=next.value;
+  get('task').disabled=!next;
+  get('start').disabled=!next;get('finish').disabled=true;get('download').disabled=false;get('session').textContent=records.length+' / 4 · '+id+' · '+events.length+' toque(s)'+(next?' · A seguir: '+next.value:' · Exporte os registos e reabra o ficheiro para outra pessoa.')});
+get('download').addEventListener('click',()=>{downloadFile(records[0].stage+'-'+records[0].id+'.json',JSON.stringify(records,null,2),'application/json');porExportar=false});
 addEventListener('beforeunload',e=>{if(active||porExportar)e.preventDefault()});
 
 /* ---------- arranque ---------- */
